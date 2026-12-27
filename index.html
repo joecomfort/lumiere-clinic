@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5B2A4A">
+<meta name="description" content="See every treatment and price at Lumière Skin Clinic, pick a free time and book it.">
+<title>Lumière Skin Clinic: book a visit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%235B2A4A'/><circle cx='50' cy='50' r='24' fill='%23FFC24B'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.hero{background:var(--plum);color:#fff;padding:26px 0 34px}
+.hero .lead{color:#F3E3EE}
+.how{display:grid;gap:6px;margin-top:18px;font-size:15px}
+.how li{display:flex;gap:10px;align-items:baseline}
+.how li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--lamp)}
+.treat{display:grid;grid-template-columns:1fr auto;gap:2px 16px;width:100%;padding:15px 0;border:0;background:none;text-align:left}
+.treat strong{font:400 20px/1.2 var(--head)}
+.treat b{font-size:17px;font-variant-numeric:tabular-nums}
+.treat span{color:var(--soft);font-size:15px}
+.treat:hover strong{text-decoration:underline;text-underline-offset:4px}
+.shot{width:100%;max-height:320px;object-fit:cover;border-radius:14px;margin-top:16px}
+details{border-bottom:1px solid var(--line)}summary{min-height:50px;display:flex;align-items:center;font-weight:600;cursor:pointer}details p{padding-bottom:14px}
+.file{position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.file:focus-within{outline:3px solid var(--plum);outline-offset:2px}
+@media (min-width:640px){.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="home" href="#/" id="name">Lumière Skin Clinic</a><a class="link" href="#/find">My booking</a></div></header>
+<main id="view"><div class="wrap page"><p>Opening the clinic diary…</p></div></main>
+<div id="note" role="status" hidden></div>
+<script src="app.js"></script>
+<script>
+let site = null, timer, seq = 0;
+const remember = { get: k => { try { return JSON.parse(localStorage.getItem('lumiere_' + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('lumiere_' + k, JSON.stringify(v)); } catch (e) { /* private browsing */ } } };
+const show = (...kids) => { clearInterval(timer); $('view').replaceChildren(...kids); scrollTo(0, 0); $('view').querySelector('h1')?.focus({ preventScroll: true }); };
+const page = (...kids) => show(el('div', { className: 'wrap page' }, ...kids));
+const chat = text => site?.whatsapp ? link('Message us on WhatsApp', wa(site.whatsapp, text), 'other') : null;
+
+function home() {
+  const groups = [...new Set(site.treatments.map(t => t.category))];
+  show(el('div', { className: 'hero' }, el('div', { className: 'wrap' }, h('h1', 'Choose a treatment, then a time'), p('Every price is here. You see the times that are really free, day or night.', 'lead'),
+    el('ul', { className: 'how' }, ['Pick your time. We hold it for ' + (site.holdMinutes === 60 ? 'one hour' : plural(site.holdMinutes, 'minute')) + '.', 'Transfer the deposit. It comes off your bill.', 'Change or cancel free, up to ' + site.changeHours + ' hours before.'].map(t => el('li', { textContent: t }))))),
+  el('div', { className: 'wrap page' }, groups.map(g => el('section', {}, h('h2', g), el('ul', { className: 'rows' }, site.treatments.filter(t => t.category === g).map(t => el('li', {}, el('button', { type: 'button', className: 'treat', onclick: () => { location.hash = '#/treatment/' + t.id; } }, el('strong', { textContent: t.name }), el('b', { textContent: naira(t.price) }), el('span', { textContent: t.minutes + ' minutes' + (t.consult ? ', consultation first' : '') }), t.sessions > 1 && el('span', { textContent: t.sessions + ' for ' + naira(t.coursePrice) }))))))),
+    site.questions.length ? el('section', {}, h('h2', 'Questions people ask'), el('div', { className: 'rows' }, site.questions.map(q => el('details', {}, el('summary', { textContent: q.q }), p(q.a))))) : null, chat('Hello, I have a question.')));
+}
+
+function treatmentPage(id) {
+  const t = site.treatments.find(x => x.id === id), consult = site.treatments.find(x => x.category === 'Consultation');
+  if (!t) return page(h('h1', 'That treatment is not on the list'), link('See all treatments', '#/'));
+  const area = el('div'), start = () => { area.replaceChildren(p('Finding free times…', 'lead')); pickTime(t, area); };
+  page(link('All treatments', '#/', 'plain'), h('h1', t.name), t.about && p(t.about, 'lead'), t.photo && el('img', { className: 'shot', src: t.photo, alt: t.name, onerror() { this.remove(); } }),
+    sum(['One visit', naira(t.price)], ['Time', t.minutes + ' minutes'], ['Deposit to book', naira(t.deposit)], t.sessions > 1 && ['Course of ' + t.sessions, naira(t.coursePrice)]),
+    t.sessions > 1 && p('Want the course? Book your first visit here and tell us at the clinic.', 'small'), area);
+  if (t.consult && consult && consult !== t) area.replaceChildren(tell('', 'Have you had a consultation with us?', 'The doctor needs to see you before your first ' + t.name + '.'),
+    button('No, book a consultation', () => { location.hash = '#/treatment/' + consult.id; }), button('Yes, I have', start, 'other'));
+  else start();
+}
+
+async function pickTime(t, area) {
+  const mine = ++seq; let data;
+  try { data = await ask('times', [t.id]); } catch (e) { if (mine === seq) area.replaceChildren(tell('bad', '', e.message), button('Try again', () => pickTime(t, area), 'other')); return; }
+  if (mine !== seq) return;
+  if (!data.days.length) return area.replaceChildren(tell('warn', 'Fully booked for now', 'Message us and we will find you a time.'), chat('Hello, I would like to book a visit.') || '');
+  const next = button('Pick a time', null); let picked = null;
+  next.disabled = true;
+  next.onclick = () => detailsForm(t, picked, area);
+  area.replaceChildren(el('section', {}, h('h2', 'When?'), timePicker(data, x => { picked = x; next.disabled = !x; next.textContent = x ? 'Continue with ' + shortDay(x.day) + ', ' + sayTime(x.minute) : 'Pick a time'; }), next));
+}
+
+function detailsForm(t, x, area) {
+  const old = remember.get('me') || {}, name = el('input', { value: old.name || '', autocomplete: 'name', required: true, maxLength: 60 }), phone = el('input', { value: old.phone || '', type: 'tel', autocomplete: 'tel', required: true }), offers = tick('Tell me on WhatsApp when it is time to come back. I can stop this any time.'), error = errorLine(), go = el('button', { className: 'main', textContent: t.deposit ? 'Hold this time' : 'Book this time' });
+  const key = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const form = el('form', { onsubmit: async e => {
+    e.preventDefault();
+    const res = await working(go, error, 'Holding your time…', () => ask('placeBooking', [{ key, treatment: t.id, day: x.day, minute: x.minute, staff: x.staff, name: name.value, phone: phone.value, price: t.price, deposit: t.deposit, offers: offers.box.checked }]));
+    if (res?.id) { remember.set('me', { name: name.value, phone: phone.value }); remember.set('last', { id: res.id, phone: phone.value }); location.hash = '#/booking/' + res.id; }
+    else if (res?.refresh) form.append(button('See the free times again', async () => { site = await ask('site', []); treatmentPage(t.id); }, 'other'));
+  } }, field('Your name', name), field('WhatsApp number', phone), offers.row, p('We use your number for this booking and your next sessions. Please do not write medical details here: there is a private form for that.', 'small'), error, go, button('Choose another time', () => pickTime(t, area), 'other'));
+  area.replaceChildren(el('section', {}, h('h2', shortDay(x.day) + ', ' + sayTime(x.minute)), form));
+  area.scrollIntoView();
+}
+
+function findPage(id = '') {
+  const last = remember.get('last') || {}, no = el('input', { value: id || last.id || '', required: true, autocapitalize: 'characters', placeholder: 'AP-261227-123456' }), phone = el('input', { value: last.phone || '', type: 'tel', autocomplete: 'tel', required: true }), error = errorLine(), go = el('button', { className: 'main', textContent: 'Open my booking' });
+  page(h('h1', 'My booking'), el('form', { onsubmit: async e => { e.preventDefault(); const b = await working(go, error, 'Opening…', () => ask('getBooking', [no.value, phone.value])); if (b?.id) { remember.set('last', { id: b.id, phone: phone.value }); bookingPage(b, phone.value); history.replaceState(null, '', '#/booking/' + b.id); } } }, field('Booking number', no), field('WhatsApp number', phone), error, go));
+}
+
+function bookingPage(b, phone) {
+  const facts = sum(['Treatment', b.treatment], ['With', b.staff], ['When', shortDay(b.day) + ', ' + sayTime(b.minute)], ['Price', naira(b.price)], ['Booking number', b.id]);
+  if (b.status === 'Booked' || b.status === 'Arrived' || b.status === 'Done') return page(h('h1', 'You are booked, ' + b.name), p(longDay(b.day) + ' at ' + sayTime(b.minute), 'lead'), facts, b.code && link('Open my visit page', 'visit/#/' + b.code), p('Your visit page has directions, your health form, and lets you change the time.', 'small'));
+  if (b.status !== 'Hold') return page(h('h1', b.status === 'Cancelled' ? 'This booking was cancelled' : b.status === 'No-show' ? 'We missed you' : 'This hold has ended'), b.status === 'Expired' && p('If you already paid, tap the button below. We will keep your time if it is still free.', 'lead'), facts, b.status === 'Expired' && !b.claimed && claim(b, phone), link('Choose another time', '#/', 'other'), chat('Hello, about my booking ' + b.id));
+  const left = el('strong'), tickTock = () => { const s = Math.max(0, Math.round((b.until - Date.now()) / 1000)); left.textContent = b.claimed ? 'We are checking our bank' : s > 3600 ? 'Held until ' + clock(b.until) : 'Held for ' + Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'; if (!s) open(b.id, phone); };
+  page(h('h1', b.claimed ? 'Thank you, ' + b.name : 'Your time is held, ' + b.name), el('div', { className: 'tell ' + (b.claimed ? 'good' : 'warn'), attrs: { role: 'timer' } }, left, b.claimed ? 'Your time stays yours while we check. We will message you once we see the deposit.' : 'Transfer the deposit before then to keep it.'),
+    !b.claimed && bankBox(b.bank, b.deposit), !b.claimed && p('Put ' + b.id + ' in the transfer note if you can.', 'small'), claim(b, phone), facts, b.claimed && button('Check again', () => open(b.id, phone), 'other'), chat('Hello, about my booking ' + b.id));
+  tickTock(); timer = setInterval(tickTock, 1000);
+}
+function claim(b, phone) {
+  const error = errorLine(), box = el('div'), file = el('input', { type: 'file', accept: 'image/*' }), up = el('label', { className: 'other file' }, b.receipt ? 'Receipt sent. Send another' : 'Send your receipt (optional)', file);
+  file.onchange = async () => { if (!file.files[0]) return; error.textContent = 'Sending…'; try { bookingPage(await ask('claimPaid', [b.id, phone, await shrink(file.files[0])]), phone); } catch (e) { error.textContent = e.message; } };
+  if (!b.claimed) { const go = button('I have paid', async () => { const r = await working(go, error, 'Telling the clinic…', () => ask('claimPaid', [b.id, phone])); if (r?.id) bookingPage(r, phone); }); box.append(go); }
+  box.append(up, error);
+  return box;
+}
+async function open(id, phone) { try { bookingPage(await ask('getBooking', [id, phone]), phone); } catch (e) { findPage(id); note(e.message); } }
+
+async function route() {
+  if (!site) { try { site = await ask('site', []); } catch (e) { return page(h('h1', 'We could not open the diary'), tell('bad', '', e.message), button('Try again', route)); } $('name').textContent = site.name; }
+  const m = /^#\/(\w+)(?:\/([\w-]+))?/.exec(location.hash) || [], last = remember.get('last'); seq++;
+  if (m[1] === 'treatment') treatmentPage(m[2]);
+  else if (m[1] === 'booking') last?.id === m[2] ? open(m[2], last.phone) : findPage(m[2]);
+  else if (m[1] === 'find') findPage();
+  else home();
+}
+addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>

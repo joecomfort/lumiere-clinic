@@ -1,0 +1,68 @@
+/* Lumière Skin Clinic. The lamp colour always means "free" or "done": free times on a day, finished sessions in a course. */
+:root{--ink:#321329;--plum:#5B2A4A;--soft:#76596B;--mist:#F7F0F5;--line:#DDCDD8;--lamp:#FFC24B;--glow:#FFF1D0;--good:#17663F;--warn:#7F4700;--bad:#A3212B;--head:"Gloock",Georgia,serif}
+*,::before,::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:var(--head);font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,8vw,46px)}h2{font-size:25px}h3{font-size:20px}
+h1:focus,h2:focus{outline:none}
+p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.top :focus-visible,.hero :focus-visible{outline-color:var(--lamp)}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.page{padding-top:26px;padding-bottom:70px}
+.small{font-size:14px;color:var(--soft)}
+.top{background:var(--plum);color:#fff}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px}
+.top b,.top .home{font:400 22px/1.1 var(--head);text-decoration:none}
+.top button,.top a.link{border:0;background:none;color:#fff;min-height:44px;display:inline-flex;align-items:center;padding:0 2px;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+section{margin-top:34px}.page>section:first-child{margin-top:0}
+.days+h3{margin-top:14px}.other+.small,.main+.small,.tick+.small{margin-top:9px}.plain+h1{margin-top:4px}
+.lead{margin-top:10px;font-size:17px;max-width:56ch}
+.main,.other{display:flex;justify-content:center;align-items:center;width:100%;min-height:52px;margin-top:12px;padding:11px 18px;border-radius:26px;font-weight:700;text-align:center;text-decoration:none;border:2px solid var(--plum)}
+.main{background:var(--plum);color:#fff}.other{background:#fff;color:var(--ink)}
+.risk{border-color:var(--bad);color:var(--bad)}.risk.sure{background:var(--bad);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+.plain{border:0;background:none;padding:0 2px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+label{display:block;font-weight:600;margin-top:16px;min-width:0}
+label .small{display:block;font-weight:400}
+.field{display:block;width:100%;min-width:0;min-height:50px;margin-top:5px;padding:10px 13px;border:1.5px solid #8F7485;border-radius:10px;background:#fff;font-size:16px;font-weight:400}
+textarea.field{min-height:84px}
+.tick{display:flex;gap:11px;align-items:flex-start;font-weight:400}
+.tick input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--plum)}
+.err{color:var(--bad);font-weight:600;margin-top:12px}.err:empty{display:none}
+.tell{border-radius:12px;padding:13px 16px;margin-top:16px;background:var(--mist)}
+.tell.warn{background:var(--glow);color:var(--warn)}.tell.good{background:#DDF1E5;color:var(--good)}.tell.bad{background:#FBE3E3;color:var(--bad)}
+.tell strong{display:block}
+.sum{border-top:2px solid var(--ink);margin-top:16px;padding-top:8px}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:5px 0}
+.sum dd{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;font-weight:600}
+.sum .all{border-top:1px solid var(--line);margin-top:5px;padding-top:9px;font-size:18px}
+.rows{border-top:2px solid var(--ink);margin-top:10px}
+.rows>li{border-bottom:1px solid var(--line)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* days: each day carries a bar from opening to closing, lit where there is a free time */
+.days{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:4px 18px 12px;scroll-snap-type:x proximity}
+.day{flex:none;width:76px;padding:9px 8px 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;text-align:center;line-height:1.2;scroll-snap-align:start}
+.day span{display:block;font-size:13px;color:var(--soft)}
+.day b{display:block;font:400 24px/1.15 var(--head)}
+.day i{display:flex;gap:1px;height:7px;margin-top:8px;border-radius:4px;overflow:hidden;background:var(--line)}
+.day i u{flex:1}.day i u.on{background:var(--lamp)}
+.day[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}.day[aria-pressed=true] span{color:#fff}
+.part{margin-top:14px;font-weight:600}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px}
+.time{min-height:46px;border:1.5px solid #D9A02B;border-radius:10px;background:var(--glow);font-weight:600;font-variant-numeric:tabular-nums}
+.time[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}
+
+/* course: one lamp for each session */
+.lamps{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.lamps li{width:26px;height:26px;border-radius:50%;border:2px solid var(--plum)}
+.lamps li.on{background:var(--lamp)}
+.lamps.mini{gap:3px;margin-top:4px}.lamps.mini li{width:12px;height:12px;border-width:1.5px}
+
+#note{position:fixed;left:16px;right:16px;bottom:20px;max-width:460px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:14px 18px;z-index:9}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
