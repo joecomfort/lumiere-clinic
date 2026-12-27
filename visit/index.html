@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5B2A4A">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Your visit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%235B2A4A'/><circle cx='50' cy='50' r='24' fill='%23FFC24B'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+<style>fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:14px 0}legend{font-weight:600;padding:0;float:left;width:100%}.yn{clear:both;display:flex;gap:10px;padding-top:8px}.yn label{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border:1.5px solid #8F7485;border-radius:10px}.yn input{width:20px;height:20px;margin:0;accent-color:var(--plum)}.yn label:has(:checked){background:var(--glow);border-color:#D9A02B}.keep{white-space:pre-line}</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><b id="name">Your visit</b></div></header>
+<main id="view"><div class="wrap page"><p>Opening your page…</p></div></main>
+<div id="note" role="status" hidden></div>
+<script src="../app.js"></script>
+<script>
+let code = '', v = null;
+const page = (...kids) => { $('view').replaceChildren(el('div', { className: 'wrap page' }, ...kids)); scrollTo(0, 0); $('view').querySelector('h1')?.focus({ preventScroll: true }); };
+const chat = (label, text, kind = 'other') => v?.whatsapp ? link(label, wa(v.whatsapp, text), kind) : null;
+const back = () => button('Back', draw, 'other');
+
+function draw() {
+  $('name').textContent = v.clinic;
+  const title = { Booked: v.open ? 'See you ' + (v.day === today() ? 'today' : v.day === today() + 1 ? 'tomorrow' : 'soon') + ', ' + v.name : 'Hello ' + v.name, Arrived: 'Welcome, ' + v.name, Done: 'Thank you, ' + v.name, Cancelled: 'This visit was cancelled', 'No-show': 'We missed you, ' + v.name }[v.status] || 'Hello ' + v.name;
+  page(h('h1', title), p(longDay(v.day) + ' at ' + sayTime(v.minute), 'lead'),
+    v.open && v.form && (v.form.done ? tell('good', 'Your health form is done', '') : tell('warn', 'Please fill your health form', 'It takes about 3 minutes. Your answers go to a private file for the doctor.')), v.open && v.form && !v.form.done && button('Fill my form', formPage),
+    v.open && v.form && v.form.done && button('My health has changed: fill it again', formPage, 'plain'),
+    sum(['Treatment', v.treatment], ['With', v.staff], ['Time needed', v.minutes + ' minutes'], v.owes > 0 && ['Still to pay', naira(v.owes)], v.address && ['Address', v.address]),
+    v.map && link('Open the map', v.map, 'other'),
+    v.status === 'Done' && v.aftercare && el('section', {}, h('h2', 'Looking after your skin'), p(v.aftercare, 'lead keep')), v.status === 'Done' && tell('', 'Is something worrying you?', 'Call or message the clinic now. If it is severe or you cannot reach us, go to the nearest hospital straight away.'), v.status === 'Done' && chat('Message the clinic now', 'Hello, I am worried about something after my visit.', 'main'),
+    v.owes > 0 && v.bank && el('details', {}, el('summary', { className: 'plain', textContent: 'Pay the balance by transfer' }), bankBox(v.bank, v.owes), p('Send your receipt on WhatsApp after you pay.', 'small')),
+    v.course && courseBox(v.course),
+    v.canChange && el('section', {}, h('h2', 'Need to change it?'), button('Move my visit', movePage, 'other'), cancelButton()),
+    v.open && !v.canChange && p('It is less than ' + v.changeHours + ' hours to your visit, so please message us if you need to change it.', 'small'),
+    ['Cancelled', 'No-show'].includes(v.status) && link('Book another time', '../'), v.status !== 'Done' && chat('Message the clinic', 'Hello, about my visit on ' + shortDay(v.day) + '.'));
+}
+function courseBox(c) {
+  return el('section', {}, h('h2', 'Your course'), lamps(c.done, c.all), p(c.done + ' of ' + c.all + ' sessions done.' + (c.here ? ' This visit is your next session.' : c.next ? ' Your next one is ' + shortDay(c.next.day) + ' at ' + sayTime(c.next.minute) + '.' : c.left > 0 && c.due ? ' Your next one is due ' + (c.due <= today() ? 'now' : 'from ' + shortDay(c.due)) + '.' : c.left <= 0 ? ' You have finished. Well done!' : ''), 'lead'), c.next?.code && link('Open that visit', '#/' + c.next.code, 'other'), c.canBook && button('Book my next session', () => timesPage('nextTimes', 'bookNext', 'Your next session', 'Already covered by your course. Nothing to pay now.')));
+}
+function cancelButton() { const error = errorLine(), b = button('Cancel my visit', async () => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to cancel it'; return; } const r = await working(b, error, 'Cancelling…', () => ask('cancelVisit', [code])); if (r?.status) { v = r; draw(); } }, 'other risk'); return el('div', {}, b, error); }
+const movePage = () => timesPage('visitTimes', 'moveVisit', 'Move your visit', 'Your deposit moves with it. You can move a visit twice.');
+async function timesPage(load, save, title, words) {
+  page(h('h1', title), p('Finding free times…', 'lead'));
+  try {
+    const data = await ask(load, [code]), error = errorLine(), go = button('Pick a time', async () => { const r = await working(go, error, 'Saving…', () => ask(save, [code, picked.day, picked.minute, picked.staff])); if (r?.status) { v = r; draw(); note('Saved.'); } else if (r?.refresh) setTimeout(() => timesPage(load, save, title, words), 2500); }); let picked = null;
+    go.disabled = true;
+    page(h('h1', title), p(words, 'lead'), timePicker(data, x => { picked = x; go.disabled = !x; go.textContent = x ? 'Choose ' + shortDay(x.day) + ', ' + sayTime(x.minute) : 'Pick a time'; }), error, go, back());
+  } catch (e) { page(h('h1', title), tell('bad', '', e.message), back(), chat('Message the clinic', 'Hello, I would like to change my visit.')); }
+}
+function formPage() {
+  const f = v.form, rows = f.questions.map((q, i) => {
+    const more = el('textarea', { className: 'field', maxLength: 500, rows: 2 }), wrap = el('label', { hidden: true }, 'Tell the doctor more', more);
+    if (q.words) return { q, more, box: field(q.q, more, 'Leave it empty if there is nothing.') };
+    const pick = a => el('label', {}, el('input', { type: 'radio', name: 'q' + i, value: a, required: true, onchange: () => { wrap.hidden = a !== 'Yes'; } }), a);
+    return { q, more, i, box: el('fieldset', {}, el('legend', { textContent: q.q }), el('div', { className: 'yn' }, pick('Yes'), pick('No')), wrap) };
+  });
+  const signed = el('input', { required: true, minLength: 3, maxLength: 60, autocomplete: 'name' }), agree = tick('I agree', false, { required: true }), photos = tick('The clinic may show my before and after photos to other people. This is optional, and I can change my mind.'), error = errorLine(), go = el('button', { className: 'main', textContent: 'Sign and send' });
+  page(h('h1', 'Your health form'), p('Your answers go to a private file. The front desk cannot read them.', 'lead'), el('form', { onsubmit: async e => {
+    e.preventDefault();
+    const answers = rows.map(r => r.q.words ? { q: r.q.q, more: r.more.value } : { q: r.q.q, a: document.querySelector('input[name=q' + r.i + ']:checked').value, more: r.more.value });
+    const r = await working(go, error, 'Sending…', () => ask('submitForm', [code, { answers, signed: signed.value, agree: agree.box.checked, photos: photos.box.checked, consent: f.consent }]));
+    if (r?.status) { v = r; draw(); note('Form sent. Thank you.'); }
+  } }, rows.map(r => r.box), el('section', {}, h('h2', 'Your agreement'), p(f.consent, 'keep'), agree.row, photos.row, field('Type your full name to sign', signed)), error, go, back()));
+}
+
+
+async function start() {
+  code = (/^#\/([0-9a-f]{20})$/.exec(location.hash) || [])[1] || '';
+  if (!code) return page(h('h1', 'This link is not complete'), p('Open the full link the clinic sent you.', 'lead'));
+  try { v = await ask('visit', [code]); draw(); } catch (e) { page(h('h1', 'We could not open your page'), tell('bad', '', e.message), button('Try again', start)); }
+}
+addEventListener('hashchange', start); start();
+</script>
+</body>
+</html>
