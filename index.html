@@ -110,7 +110,7 @@ async function route() {
   if (!site) { try { site = await ask('site', []); } catch (e) { return page(h('h1', 'We could not open the diary'), tell('bad', '', e.message), button('Try again', route)); } $('name').textContent = site.name; }
   const m = /^#\/(\w+)(?:\/([\w-]+))?/.exec(location.hash) || [], last = remember.get('last'); seq++;
   if (m[1] === 'treatment') treatmentPage(m[2]);
-  else if (m[1] === 'booking') last?.id === m[2] ? open(m[2], last.phone) : findPage(m[2]);
+  else if (m[1] === 'booking') { if (last?.id === m[2]) { page(p('Opening your booking…')); open(m[2], last.phone); } else findPage(m[2]); }
   else if (m[1] === 'find') findPage();
   else home();
 }
